@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+	:root {
+		color-scheme: light;
+	}
+	:root.dark {
+		color-scheme: dark;
+	}
+
+	body {
+		@apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-slate-200 dark:selection:bg-slate-800;
+		font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+	}
+
+	.tabular-nums {
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+/* Global dark-mode surface & border overrides for crisp contrast */
+.dark .bg-white {
+	background-color: #0f172a;
+}
+.dark .bg-slate-50 {
+	background-color: #020617;
+}
+.dark .bg-slate-100 {
+	background-color: #1e293b;
+}
+.dark .border-slate-200,
+.dark .border-slate-100 {
+	border-color: #1e293b;
+}
+.dark .divide-slate-200 > :not(:last-child),
+.dark .divide-slate-100 > :not(:last-child) {
+	border-color: #1e293b;
+}
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-slate-700 {
+	color: #f1f5f9;
+}
+.dark .text-slate-600,
+.dark .text-slate-500 {
+	color: #94a3b8;
+}
+.dark input,
+.dark select {
+	color: #f1f5f9;
+}

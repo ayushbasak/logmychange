@@ -1,0 +1,9 @@
+{
+	"name": "LogMyChange",
+	"short_name": "LogMyChange",
+	"description": "Zero-knowledge personal money & investment tracker",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#ffffff",
+	"theme_color": "#0f172a"
+}
