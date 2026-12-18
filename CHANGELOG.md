@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.2](https://github.com/ayushbasak/logmychange/compare/v0.1.1...v0.1.2) (2026-12-18)
+
+### Features
+
+* add data export, date format cycling, resizable columns, category colors, and saved symbols ([91117c8](https://github.com/ayushbasak/logmychange/commit/91117c809c4b6f4bd928426b51f6c399b877206e))
+
 ## 0.1.1 (2026-12-18)
 
 ### Features
