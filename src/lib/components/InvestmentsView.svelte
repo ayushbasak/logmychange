@@ -11,6 +11,45 @@
 	let totalAmount = $state('');
 	let units = $state('');
 	let notes = $state('');
+	let dateFormat = $state<'DD MMM' | 'DD/MM/YY' | 'YYYY-MM-DD'>('DD MMM');
+
+	function cycleDateFormat() {
+		const order: Array<'DD MMM' | 'DD/MM/YY' | 'YYYY-MM-DD'> = ['DD MMM', 'DD/MM/YY', 'YYYY-MM-DD'];
+		dateFormat = order[(order.indexOf(dateFormat) + 1) % order.length];
+	}
+
+	const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	function formatDateCell(iso: string): string {
+		if (!iso) return '';
+		if (dateFormat === 'YYYY-MM-DD') return iso;
+		const [y, m, d] = iso.split('-');
+		if (!y || !m || !d) return iso;
+		if (dateFormat === 'DD/MM/YY') return `${d}/${m}/${y.slice(2)}`;
+		return `${d} ${MONTHS_SHORT[parseInt(m, 10) - 1] ?? m}`;
+	}
+
+	let colWidths = $state<number[]>([12, 8, 9, 25, 14, 10, 18, 4]);
+	function startResize(idx: number, e: MouseEvent) {
+		e.preventDefault();
+		const startX = e.clientX;
+		const table = (e.currentTarget as HTMLElement).closest('table');
+		const totalPx = table?.getBoundingClientRect().width || 1200;
+		const startW = colWidths[idx];
+		const nextW = colWidths[idx + 1];
+		if (nextW === undefined) return;
+		function onMove(ev: MouseEvent) {
+			const deltaPct = ((ev.clientX - startX) / totalPx) * 100;
+			const clamped = Math.max(4 - startW, Math.min(nextW - 4, deltaPct));
+			colWidths[idx] = Number((startW + clamped).toFixed(2));
+			colWidths[idx + 1] = Number((nextW - clamped).toFixed(2));
+		}
+		function onUp() {
+			window.removeEventListener('mousemove', onMove);
+			window.removeEventListener('mouseup', onUp);
+		}
+		window.addEventListener('mousemove', onMove);
+		window.addEventListener('mouseup', onUp);
+	}
 
 	const totalBought = $derived(
 		appStore.investments.filter((i) => i.action === 'BUY').reduce((s, i) => s + i.total_amount, 0)
@@ -72,7 +111,12 @@
 			<option value="SELL">SELL</option>
 			<option value="DIVIDEND">DIVIDEND</option>
 		</select>
-		<input type="text" bind:value={symbol} placeholder="Fund / Symbol" required class="px-2 py-1.5 border border-slate-200 rounded" />
+		<select bind:value={symbol} required class="px-2 py-1.5 border border-slate-200 rounded bg-white">
+			<option value="">Fund / Symbol</option>
+			{#each appStore.symbols as sym}
+				<option value={sym}>{sym}</option>
+			{/each}
+		</select>
 		<input type="number" step="0.01" bind:value={totalAmount} placeholder="Amount" required class="px-2 py-1.5 border border-slate-200 rounded tabular-nums" />
 		<input type="number" step="0.0001" bind:value={units} placeholder="Units (opt)" class="px-2 py-1.5 border border-slate-200 rounded tabular-nums" />
 		<input type="text" bind:value={notes} placeholder="Notes" class="px-2 py-1.5 border border-slate-200 rounded" />
@@ -83,23 +127,36 @@
 
 	<!-- Ledger Table -->
 	<div class="bg-white border border-slate-200 rounded-lg overflow-x-auto">
-		<table class="w-full text-xs border-collapse">
+		<table class="w-full table-fixed text-xs border-collapse">
+			<colgroup>
+				{#each colWidths as w}
+					<col style="width: {w}%" />
+				{/each}
+			</colgroup>
 			<thead>
-				<tr class="bg-slate-900 text-white text-left">
-					<th class="px-3 py-2">Date</th>
-					<th class="px-3 py-2">Type</th>
-					<th class="px-3 py-2">Action</th>
-					<th class="px-3 py-2">Symbol / Fund</th>
-					<th class="px-3 py-2 text-right">Amount</th>
-					<th class="px-3 py-2 text-right">Units</th>
-					<th class="px-3 py-2">Notes</th>
-					<th class="px-3 py-2 w-10"></th>
+				<tr class="bg-slate-900 text-white text-left select-none">
+					<th class="relative px-3 py-2">
+						<div class="flex items-center justify-between gap-1">
+							<span>Date</span>
+							<button type="button" onclick={cycleDateFormat} title="Cycle date format" class="text-[10px] px-1 rounded bg-slate-800 text-slate-300 hover:text-white">
+								{dateFormat}
+							</button>
+						</div>
+						<div onmousedown={(e) => startResize(0, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div>
+					</th>
+					<th class="relative px-3 py-2">Type<div onmousedown={(e) => startResize(1, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-3 py-2">Action<div onmousedown={(e) => startResize(2, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-3 py-2">Symbol / Fund<div onmousedown={(e) => startResize(3, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-3 py-2 text-right">Amount<div onmousedown={(e) => startResize(4, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-3 py-2 text-right">Units<div onmousedown={(e) => startResize(5, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-3 py-2">Notes<div onmousedown={(e) => startResize(6, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="px-3 py-2"></th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-slate-200">
 				{#each appStore.investments as inv (inv.id)}
 					<tr class="hover:bg-slate-50">
-						<td class="px-3 py-2 tabular-nums text-slate-600">{inv.date}</td>
+						<td class="px-3 py-2 tabular-nums text-slate-600">{formatDateCell(inv.date)}</td>
 						<td class="px-3 py-2 font-medium">{inv.asset_type}</td>
 						<td class="px-3 py-2">
 							<span class="px-1.5 py-0.5 rounded font-medium {inv.action === 'BUY' ? 'bg-emerald-100 text-emerald-800' : inv.action === 'SELL' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'}">

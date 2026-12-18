@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { appStore } from '$lib/store.svelte';
 	import { CURRENCIES } from '$lib/format';
-	import { Plus, Trash2, Info, Pencil, Check, X, ChevronRight, ChevronDown } from 'lucide-svelte';
+	import { Plus, Trash2, Info, Pencil, Check, X, ChevronRight, ChevronDown, Download } from 'lucide-svelte';
 
 	let newCatName = $state('');
 	let newSubName = $state('');
 	let newSubDesc = $state('');
 	let selectedParentId = $state('');
 	let newTagName = $state('');
+	let newSymbolName = $state('');
 	let newPersonName = $state('');
 
 	let editingSubId = $state<string | null>(null);
@@ -28,6 +29,62 @@
 			deleteErr = e instanceof Error ? e.message : 'Failed to delete account';
 			deleting = false;
 		}
+	}
+
+	function downloadFile(filename: string, content: string, mime: string) {
+		const blob = new Blob([content], { type: mime });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = filename;
+		a.click();
+		URL.revokeObjectURL(url);
+	}
+
+	function exportExpensesCSV() {
+		const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+		const catName = (id: string | null) => appStore.categories.find((c) => c.id === id)?.name ?? '';
+		const tagNames = (ids: string[]) =>
+			ids.map((id) => appStore.tags.find((t) => t.id === id)?.name ?? '').filter(Boolean).join('; ');
+
+		const headers = ['Date', 'Payment', 'My Exp', 'Split People', 'Split Count', 'Split Done', 'Category', 'Subcategory', 'Tags', 'Notes', 'Location'];
+		const rows = appStore.expenses.map((e) =>
+			[
+				e.date,
+				e.payment,
+				e.my_exp,
+				e.split_people.join('; '),
+				e.split_count,
+				e.split_done,
+				catName(e.category_id),
+				catName(e.subcategory_id),
+				tagNames(e.tag_ids),
+				e.notes,
+				e.location
+			]
+				.map(esc)
+				.join(',')
+		);
+		const csv = [headers.join(','), ...rows].join('\n');
+		downloadFile(`logmychange-expenses-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
+	}
+
+	function exportFullJSON() {
+		const backup = {
+			exported_at: new Date().toISOString(),
+			currency: appStore.currency,
+			people: appStore.people,
+			categories: appStore.categories,
+			tags: appStore.tags,
+			expenses: appStore.expenses,
+			incomes: appStore.incomes,
+			investments: appStore.investments
+		};
+		downloadFile(
+			`logmychange-backup-${new Date().toISOString().slice(0, 10)}.json`,
+			JSON.stringify(backup, null, 2),
+			'application/json'
+		);
 	}
 
 	const parents = $derived(appStore.categories.filter((c) => !c.parent_id));
@@ -58,6 +115,13 @@
 		if (!newTagName.trim()) return;
 		await appStore.createTag(newTagName);
 		newTagName = '';
+	}
+
+	function addSymbol(e: Event) {
+		e.preventDefault();
+		if (!newSymbolName.trim()) return;
+		appStore.addSymbol(newSymbolName);
+		newSymbolName = '';
 	}
 
 	function addPerson(e: Event) {
@@ -179,24 +243,46 @@
 		</div>
 	</div>
 
-	<!-- Tags -->
-	<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
-		<h3 class="text-xs font-semibold uppercase text-slate-500">Tags</h3>
-		<form onsubmit={addTag} class="flex gap-2 text-xs">
-			<input type="text" bind:value={newTagName} placeholder="New Tag (e.g. Zomato)" class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded" />
-			<button type="submit" class="px-3 py-1.5 bg-slate-900 text-white rounded font-medium flex items-center gap-1">
-				<Plus class="w-3.5 h-3.5" /> Add
-			</button>
-		</form>
-		<div class="flex flex-wrap gap-1.5">
-			{#each appStore.tags as tag (tag.id)}
-				<span class="inline-flex items-center gap-1.5 px-2 py-1 bg-slate-100 text-slate-800 rounded text-xs">
-					{tag.name}
-					<button type="button" onclick={() => appStore.deleteTag(tag.id)} class="text-slate-400 hover:text-red-600">
-						<Trash2 class="w-3 h-3" />
-					</button>
-				</span>
-			{/each}
+	<!-- Tags & Symbols -->
+	<div class="space-y-4">
+		<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
+			<h3 class="text-xs font-semibold uppercase text-slate-500">Tags</h3>
+			<form onsubmit={addTag} class="flex gap-2 text-xs">
+				<input type="text" bind:value={newTagName} placeholder="New Tag (e.g. Zomato)" class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded" />
+				<button type="submit" class="px-3 py-1.5 bg-slate-900 text-white rounded font-medium flex items-center gap-1">
+					<Plus class="w-3.5 h-3.5" /> Add
+				</button>
+			</form>
+			<div class="flex flex-wrap gap-1.5">
+				{#each appStore.tags as tag (tag.id)}
+					<span class="inline-flex items-center gap-1.5 px-2 py-1 bg-slate-100 text-slate-800 rounded text-xs">
+						{tag.name}
+						<button type="button" onclick={() => appStore.deleteTag(tag.id)} class="text-slate-400 hover:text-red-600">
+							<Trash2 class="w-3 h-3" />
+						</button>
+					</span>
+				{/each}
+			</div>
+		</div>
+
+		<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
+			<h3 class="text-xs font-semibold uppercase text-slate-500">Funds / Stock Symbols</h3>
+			<form onsubmit={addSymbol} class="flex gap-2 text-xs">
+				<input type="text" bind:value={newSymbolName} placeholder="e.g. Nifty 50, Motilal Oswal" class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded" />
+				<button type="submit" class="px-3 py-1.5 bg-slate-900 text-white rounded font-medium flex items-center gap-1">
+					<Plus class="w-3.5 h-3.5" /> Add
+				</button>
+			</form>
+			<div class="flex flex-wrap gap-1.5">
+				{#each appStore.symbols as sym}
+					<span class="inline-flex items-center gap-1.5 px-2 py-1 bg-slate-100 text-slate-800 rounded text-xs">
+						{sym}
+						<button type="button" onclick={() => appStore.removeSymbol(sym)} class="text-slate-400 hover:text-red-600">
+							<Trash2 class="w-3 h-3" />
+						</button>
+					</span>
+				{/each}
+			</div>
 		</div>
 	</div>
 
@@ -252,6 +338,28 @@
 				<option value="dark">Dark</option>
 			</select>
 		</div>
+		</div>
+
+		<!-- Data Export -->
+		<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+			<h3 class="text-xs font-semibold uppercase text-slate-500">Data Export</h3>
+			<p class="text-xs text-slate-500">Download your decrypted data anytime.</p>
+			<div class="flex gap-2 text-xs">
+				<button
+					type="button"
+					onclick={exportExpensesCSV}
+					class="flex-1 py-1.5 px-3 border border-slate-200 rounded font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5"
+				>
+					<Download class="w-3.5 h-3.5" /> Expenses CSV
+				</button>
+				<button
+					type="button"
+					onclick={exportFullJSON}
+					class="flex-1 py-1.5 px-3 bg-slate-900 text-white rounded font-medium hover:bg-slate-800 flex items-center justify-center gap-1.5"
+				>
+					<Download class="w-3.5 h-3.5" /> Full JSON Backup
+				</button>
+			</div>
 		</div>
 
 		<!-- Danger Zone -->

@@ -14,6 +14,47 @@
 	let filterDateTo = $state('');
 	let sortAsc = $state(false);
 	let showMobileAdd = $state(false);
+	let dateFormat = $state<'DD MMM' | 'DD/MM/YY' | 'YYYY-MM-DD'>('DD MMM');
+
+	function cycleDateFormat() {
+		const order: Array<'DD MMM' | 'DD/MM/YY' | 'YYYY-MM-DD'> = ['DD MMM', 'DD/MM/YY', 'YYYY-MM-DD'];
+		dateFormat = order[(order.indexOf(dateFormat) + 1) % order.length];
+	}
+
+	const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	function formatDateCell(iso: string): string {
+		if (!iso) return '';
+		if (dateFormat === 'YYYY-MM-DD') return iso;
+		const [y, m, d] = iso.split('-');
+		if (!y || !m || !d) return iso;
+		if (dateFormat === 'DD/MM/YY') return `${d}/${m}/${y.slice(2)}`;
+		return `${d} ${MONTHS_SHORT[parseInt(m, 10) - 1] ?? m}`;
+	}
+
+	// Column widths in % (sums to 100%, keeping total table width fixed)
+	let colWidths = $state<number[]>([9, 7, 7, 13, 8, 4, 11, 12, 8, 12, 6, 3]);
+	function startResize(idx: number, e: MouseEvent) {
+		e.preventDefault();
+		const startX = e.clientX;
+		const table = (e.currentTarget as HTMLElement).closest('table');
+		const totalPx = table?.getBoundingClientRect().width || 1200;
+		const startW = colWidths[idx];
+		const nextW = colWidths[idx + 1];
+		if (nextW === undefined) return;
+
+		function onMove(ev: MouseEvent) {
+			const deltaPct = ((ev.clientX - startX) / totalPx) * 100;
+			const clamped = Math.max(3 - startW, Math.min(nextW - 3, deltaPct));
+			colWidths[idx] = Number((startW + clamped).toFixed(2));
+			colWidths[idx + 1] = Number((nextW - clamped).toFixed(2));
+		}
+		function onUp() {
+			window.removeEventListener('mousemove', onMove);
+			window.removeEventListener('mouseup', onUp);
+		}
+		window.addEventListener('mousemove', onMove);
+		window.addEventListener('mouseup', onUp);
+	}
 
 	// Quick-add state
 	let newDate = $state(todayISO());
@@ -115,6 +156,8 @@
 
 	async function updateCell(exp: Expense, patch: Partial<Expense>) {
 		const updated: Expense = { ...exp, ...patch };
+		if (patch.payment !== undefined) updated.payment = Number(patch.payment.toFixed(2));
+		if (patch.my_exp !== undefined) updated.my_exp = Number(patch.my_exp.toFixed(2));
 		if (patch.split_people !== undefined) {
 			updated.split_count = Math.max(1, patch.split_people.length);
 		}
@@ -154,18 +197,22 @@
 			placeholder="Search notes, location, people..."
 			class="px-2.5 py-1.5 border border-slate-200 rounded w-48 focus:outline-none focus:border-slate-900"
 		/>
-		<input
-			type="date"
-			bind:value={filterDateFrom}
-			title="From date"
-			class="px-2 py-1.5 border border-slate-200 rounded focus:outline-none focus:border-slate-900"
-		/>
-		<input
-			type="date"
-			bind:value={filterDateTo}
-			title="To date"
-			class="px-2 py-1.5 border border-slate-200 rounded focus:outline-none focus:border-slate-900"
-		/>
+		<label class="flex items-center gap-1 text-slate-500">
+			<span>From</span>
+			<input
+				type="date"
+				bind:value={filterDateFrom}
+				class="px-2 py-1.5 border border-slate-200 rounded focus:outline-none focus:border-slate-900 text-slate-800"
+			/>
+		</label>
+		<label class="flex items-center gap-1 text-slate-500">
+			<span>To</span>
+			<input
+				type="date"
+				bind:value={filterDateTo}
+				class="px-2 py-1.5 border border-slate-200 rounded focus:outline-none focus:border-slate-900 text-slate-800"
+			/>
+		</label>
 		<select
 			bind:value={filterCategory}
 			class="px-2 py-1.5 border border-slate-200 rounded bg-white focus:outline-none focus:border-slate-900"
@@ -282,25 +329,36 @@
 
 	<!-- Desktop Spreadsheet Grid -->
 	<div class="hidden md:block bg-white border border-slate-200 rounded-lg overflow-x-auto">
-		<table class="w-full text-xs border-collapse">
+		<table class="w-full table-fixed text-xs border-collapse">
+			<colgroup>
+				{#each colWidths as w}
+					<col style="width: {w}%" />
+				{/each}
+			</colgroup>
 			<thead>
-				<tr class="bg-slate-900 text-white text-left font-medium">
-					<th class="px-2 py-2 border-r border-slate-700 w-28">
-						<button type="button" onclick={() => (sortAsc = !sortAsc)} class="flex items-center gap-1 hover:text-slate-200">
-							Date <ArrowUpDown class="w-3 h-3" />
-						</button>
+				<tr class="bg-slate-900 text-white text-left font-medium select-none">
+					<th class="relative px-2 py-2 border-r border-slate-700">
+						<div class="flex items-center justify-between gap-1">
+							<button type="button" onclick={() => (sortAsc = !sortAsc)} class="flex items-center gap-1 hover:text-slate-200">
+								Date <ArrowUpDown class="w-3 h-3" />
+							</button>
+							<button type="button" onclick={cycleDateFormat} title="Cycle date format" class="text-[10px] px-1 rounded bg-slate-800 text-slate-300 hover:text-white">
+								{dateFormat}
+							</button>
+						</div>
+						<div onmousedown={(e) => startResize(0, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div>
 					</th>
-					<th class="px-2 py-2 border-r border-slate-700 w-24">Payment</th>
-					<th class="px-2 py-2 border-r border-slate-700 w-24">My Exp</th>
-					<th class="px-2 py-2 border-r border-slate-700 w-40">Split People</th>
-					<th class="px-2 py-2 border-r border-slate-700 w-24">Split Done</th>
-					<th class="px-2 py-2 border-r border-slate-700 w-14 text-center">Cnt</th>
-					<th class="px-2 py-2 border-r border-slate-700 w-36">Category</th>
-					<th class="px-2 py-2 border-r border-slate-700 w-36">Subcategory</th>
-					<th class="px-2 py-2 border-r border-slate-700 w-28">Tag</th>
-					<th class="px-2 py-2 border-r border-slate-700 min-w-44">Notes</th>
-					<th class="px-2 py-2 border-r border-slate-700 w-28">Location</th>
-					<th class="px-2 py-2 w-10"></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Payment<div onmousedown={(e) => startResize(1, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">My Exp<div onmousedown={(e) => startResize(2, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Split People<div onmousedown={(e) => startResize(3, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Split Done<div onmousedown={(e) => startResize(4, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700 text-center">Cnt<div onmousedown={(e) => startResize(5, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Category<div onmousedown={(e) => startResize(6, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Subcategory<div onmousedown={(e) => startResize(7, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Tag<div onmousedown={(e) => startResize(8, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Notes<div onmousedown={(e) => startResize(9, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Location<div onmousedown={(e) => startResize(10, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="px-2 py-2"></th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-slate-200">
@@ -408,19 +466,20 @@
 				<!-- Data Rows (Inline Editable) -->
 				{#each filteredExpenses as exp (exp.id)}
 					<tr class="hover:bg-slate-50/80">
-						<td class="p-0.5 border-r border-slate-200">
+						<td class="p-0.5 border-r border-slate-200 relative">
+							<span class="block px-1.5 py-1 tabular-nums text-slate-700 pointer-events-none">{formatDateCell(exp.date)}</span>
 							<input
 								type="date"
 								value={exp.date}
 								onchange={(e) => updateCell(exp, { date: e.currentTarget.value })}
-								class="w-full px-1.5 py-1 bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 rounded"
+								class="opacity-0 focus:opacity-100 absolute inset-0 w-full h-full px-1.5 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 rounded cursor-pointer"
 							/>
 						</td>
 						<td class="p-0.5 border-r border-slate-200">
 							<input
 								type="number"
 								step="0.01"
-								value={exp.payment}
+								value={exp.payment.toFixed(2)}
 								onchange={(e) => updateCell(exp, { payment: parseFloat(e.currentTarget.value) || 0 })}
 								class="w-full px-1.5 py-1 bg-transparent text-right tabular-nums focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 rounded"
 							/>
@@ -429,7 +488,7 @@
 							<input
 								type="number"
 								step="0.01"
-								value={exp.my_exp}
+								value={exp.my_exp.toFixed(2)}
 								onchange={(e) => updateCell(exp, { my_exp: parseFloat(e.currentTarget.value) || 0 })}
 								class="w-full px-1.5 py-1 bg-transparent text-right tabular-nums font-medium focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 rounded"
 							/>

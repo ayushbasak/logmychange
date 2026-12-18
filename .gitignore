@@ -18,6 +18,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+COMMANDS.md
 !.env.test
 
 # Vite

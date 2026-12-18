@@ -35,6 +35,7 @@ class AppStore {
 	categories = $state<Category[]>([]);
 	tags = $state<Tag[]>([]);
 	people = $state<string[]>(['Me']);
+	symbols = $state<string[]>([]);
 	expenses = $state<Expense[]>([]);
 	incomes = $state<Income[]>([]);
 	investments = $state<Investment[]>([]);
@@ -207,6 +208,15 @@ class AppStore {
 				if (Array.isArray(parsed) && parsed.length > 0) this.people = parsed;
 			} catch {
 				this.people = ['Me'];
+			}
+		}
+		const savedSymbols = localStorage.getItem(`lmc_symbols_${this.userId}`);
+		if (savedSymbols) {
+			try {
+				const parsed = JSON.parse(savedSymbols);
+				if (Array.isArray(parsed)) this.symbols = parsed;
+			} catch {
+				this.symbols = [];
 			}
 		}
 		this.syncing = true;
@@ -440,6 +450,11 @@ class AppStore {
 		this.categories = this.categories.map((c) => (c.id === id ? (data as Category) : c));
 	}
 
+	async updateCategoryColor(id: string, color: string) {
+		this.categories = this.categories.map((c) => (c.id === id ? { ...c, color } : c));
+		await supabase.from('categories').update({ color }).eq('id', id);
+	}
+
 	async deleteCategory(id: string) {
 		const { error } = await supabase.from('categories').delete().eq('id', id);
 		if (error) throw error;
@@ -482,6 +497,19 @@ class AppStore {
 			.from('user_vault')
 			.update({ split_people: next, updated_at: new Date().toISOString() })
 			.eq('user_id', this.userId);
+	}
+
+	addSymbol(name: string) {
+		const trimmed = name.trim();
+		if (!trimmed || this.symbols.includes(trimmed) || !this.userId) return;
+		this.symbols = [...this.symbols, trimmed];
+		localStorage.setItem(`lmc_symbols_${this.userId}`, JSON.stringify(this.symbols));
+	}
+
+	removeSymbol(name: string) {
+		if (!this.userId) return;
+		this.symbols = this.symbols.filter((s) => s !== name);
+		localStorage.setItem(`lmc_symbols_${this.userId}`, JSON.stringify(this.symbols));
 	}
 
 	initTheme() {

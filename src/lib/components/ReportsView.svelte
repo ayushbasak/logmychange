@@ -9,8 +9,15 @@
 	let viewMode = $state<'monthly' | 'yearly'>('monthly');
 	let categoryChartMode = $state<'bars' | 'pie'>('bars');
 	let selectedYear = $state(currentYear);
+	let hiddenTrendCats = $state<string[]>([]);
 
-	const PIE_COLORS = ['#0f172a', '#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#64748b'];
+	function toggleTrendCat(name: string) {
+		hiddenTrendCats = hiddenTrendCats.includes(name)
+			? hiddenTrendCats.filter((n) => n !== name)
+			: [...hiddenTrendCats, name];
+	}
+
+	const PIE_COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#ec4899', '#14b8a6', '#6366f1'];
 	let selectedMonth = $state(new Date().getMonth()); // 0-11
 
 	// Income quick-add
@@ -221,7 +228,7 @@
 									</span>
 								</div>
 								<div class="w-full h-1.5 bg-slate-100 rounded overflow-hidden">
-									<div class="h-full bg-slate-900" style="width: {pct}%"></div>
+									<div class="h-full bg-sky-500" style="width: {pct}%"></div>
 								</div>
 							</div>
 						{/each}
@@ -231,10 +238,12 @@
 						(acc, row, idx) => {
 							const pct = mExpense > 0 ? (row.total / mExpense) * 100 : 0;
 							const start = acc.offset;
+							const catColor = appStore.categories.find((c) => c.id === row.id)?.color;
+							const color = catColor && catColor !== '#334155' ? catColor : PIE_COLORS[idx % PIE_COLORS.length];
 							acc.items.push({
 								...row,
 								pct,
-								color: PIE_COLORS[idx % PIE_COLORS.length],
+								color,
 								offset: start
 							});
 							acc.offset += pct;
@@ -261,7 +270,17 @@
 							{#each slices as s}
 								<div class="flex items-center justify-between">
 									<span class="flex items-center gap-1.5 font-medium text-slate-800">
-										<span class="w-2.5 h-2.5 rounded-xs shrink-0" style="background-color: {s.color}"></span>
+										{#if s.id !== 'uncategorized'}
+											<input
+												type="color"
+												value={s.color}
+												onchange={(e) => appStore.updateCategoryColor(s.id, e.currentTarget.value)}
+												title="Pick color"
+												class="w-3.5 h-3.5 p-0 border-0 rounded-xs cursor-pointer bg-transparent shrink-0"
+											/>
+										{:else}
+											<span class="w-3 h-3 rounded-xs shrink-0" style="background-color: {s.color}"></span>
+										{/if}
 										{s.name}
 									</span>
 									<span class="tabular-nums text-slate-600">
@@ -276,15 +295,15 @@
 
 			<!-- Income Log -->
 			<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
-				<h3 class="text-xs font-semibold uppercase text-slate-500">Income ({MONTHS[selectedMonth]})</h3>
+				<h3 class="text-xs font-semibold uppercase text-slate-500">Income (All Months)</h3>
 				<form onsubmit={addIncome} class="flex gap-1.5 text-xs">
 					<input type="date" bind:value={incDate} class="px-2 py-1 border border-slate-200 rounded w-32" />
 					<input type="text" bind:value={incSource} placeholder="Source" class="px-2 py-1 border border-slate-200 rounded w-24" />
 					<input type="number" step="0.01" bind:value={incAmount} placeholder="Amount" required class="px-2 py-1 border border-slate-200 rounded w-24 tabular-nums" />
 					<button type="submit" class="p-1.5 bg-slate-900 text-white rounded"><Plus class="w-3.5 h-3.5" /></button>
 				</form>
-				<div class="divide-y divide-slate-100 text-xs">
-					{#each monthIncomes as inc (inc.id)}
+				<div class="max-h-64 overflow-y-auto divide-y divide-slate-100 text-xs">
+					{#each appStore.incomes as inc (inc.id)}
 						<div class="py-1.5 flex items-center justify-between">
 							<div>
 								<span class="font-medium text-slate-800">{inc.source}</span>
@@ -365,6 +384,64 @@
 					</tr>
 				</tbody>
 			</table>
+		</div>
+
+		<!-- Yearly Category Spend Line Chart -->
+		{@const visibleRows = yearlyMatrix.rows.filter((r) => !hiddenTrendCats.includes(r.name))}
+		{@const maxCatVal = Math.max(1, ...visibleRows.flatMap((r) => r.months))}
+		<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h3 class="text-xs font-semibold uppercase text-slate-500">Category Spend Trend ({selectedYear})</h3>
+				<div class="flex flex-wrap gap-1.5 text-[11px]">
+					{#each yearlyMatrix.rows as row, idx}
+						{@const active = !hiddenTrendCats.includes(row.name)}
+						<button
+							type="button"
+							onclick={() => toggleTrendCat(row.name)}
+							class="flex items-center gap-1.5 px-2 py-0.5 rounded border font-medium {active ? 'border-slate-300 text-slate-800 bg-white' : 'border-slate-200 text-slate-400 opacity-50'}"
+						>
+							<span class="w-2.5 h-2.5 rounded-xs" style="background-color: {PIE_COLORS[idx % PIE_COLORS.length]}"></span>
+							{row.name}
+						</button>
+					{/each}
+				</div>
+			</div>
+			<div class="w-full overflow-x-auto">
+				<svg viewBox="0 0 720 220" class="w-full min-w-[540px] h-52">
+					<!-- Horizontal grid lines -->
+					{#each [0, 0.25, 0.5, 0.75, 1] as tick}
+						{@const y = 185 - tick * 160}
+						<line x1="48" y1={y} x2="700" y2={y} stroke="#e2e8f0" stroke-width="1" />
+						<text x="42" y={y + 3} text-anchor="end" class="fill-slate-400 text-[9px] tabular-nums">
+							{formatCompactNumber(maxCatVal * tick, appStore.currency)}
+						</text>
+					{/each}
+
+					<!-- Month labels -->
+					{#each MONTHS as m, i}
+						{@const x = 58 + (i * 630) / 11}
+						<text x={x} y="206" text-anchor="middle" class="fill-slate-500 text-[10px]">{m}</text>
+					{/each}
+
+					<!-- Category lines -->
+					{#each yearlyMatrix.rows as row, idx}
+						{#if !hiddenTrendCats.includes(row.name)}
+							{@const color = PIE_COLORS[idx % PIE_COLORS.length]}
+							{@const pts = row.months
+								.map((v, i) => `${58 + (i * 630) / 11},${185 - (v / maxCatVal) * 160}`)
+								.join(' ')}
+							<polyline fill="none" stroke={color} stroke-width="2" points={pts} />
+							{#each row.months as v, i}
+								{@const cx = 58 + (i * 630) / 11}
+								{@const cy = 185 - (v / maxCatVal) * 160}
+								<circle {cx} {cy} r="3" fill={color}>
+									<title>{row.name} ({MONTHS[i]}): {formatMoney(v, appStore.currency)}</title>
+								</circle>
+							{/each}
+						{/if}
+					{/each}
+				</svg>
+			</div>
 		</div>
 	{/if}
 </div>
