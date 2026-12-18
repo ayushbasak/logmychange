@@ -418,15 +418,26 @@ class AppStore {
 		this.investments = this.investments.filter((i) => i.id !== id);
 	}
 
-	async createCategory(name: string, parent_id: string | null = null, color = '#334155') {
+	async createCategory(name: string, parent_id: string | null = null, color = '#334155', description = '') {
 		if (!this.userId) return;
 		const { data, error } = await supabase
 			.from('categories')
-			.insert({ user_id: this.userId, name: name.trim(), parent_id, color })
+			.insert({ user_id: this.userId, name: name.trim(), parent_id, color, description: description.trim() })
 			.select()
 			.single();
 		if (error) throw error;
 		this.categories = [...this.categories, data as Category];
+	}
+
+	async updateCategory(id: string, name: string, description = '') {
+		const { data, error } = await supabase
+			.from('categories')
+			.update({ name: name.trim(), description: description.trim() })
+			.eq('id', id)
+			.select()
+			.single();
+		if (error) throw error;
+		this.categories = this.categories.map((c) => (c.id === id ? (data as Category) : c));
 	}
 
 	async deleteCategory(id: string) {
@@ -505,6 +516,14 @@ class AppStore {
 			.eq('user_id', this.userId);
 		if (error) throw error;
 		this.currency = currency;
+	}
+
+	async deleteAccount() {
+		if (!this.userId) return;
+		const { error } = await supabase.rpc('delete_my_account');
+		if (error) throw error;
+		localStorage.removeItem(`lmc_people_${this.userId}`);
+		await this.signOut();
 	}
 }
 

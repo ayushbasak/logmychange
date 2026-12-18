@@ -34,7 +34,10 @@
 		<header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-20">
 			<div class="max-w-[1400px] mx-auto px-3 md:px-6 h-12 flex items-center justify-between gap-4">
 				<div class="flex items-center gap-6">
-					<span class="font-semibold text-sm tracking-tight text-slate-900 dark:text-slate-100">LogMyChange</span>
+					<div class="flex items-center gap-2">
+						<img src="/logo.jpg" alt="LogMyChange" class="w-6 h-6 rounded object-cover" />
+						<span class="font-semibold text-sm tracking-tight text-slate-900 dark:text-slate-100">LogMyChange</span>
+					</div>
 					<nav class="flex items-center gap-1 text-xs font-medium">
 						<button
 							type="button"

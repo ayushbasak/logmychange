@@ -8,6 +8,7 @@ export interface Category {
 	name: string;
 	parent_id: string | null;
 	color: string;
+	description?: string;
 }
 
 export interface Tag {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { appStore } from '$lib/store.svelte';
 	import { isSupabaseConfigured, supabase } from '$lib/supabase';
-	import { KeyRound, Lock, ShieldCheck, Copy, Check } from 'lucide-svelte';
+	import { KeyRound, Lock, ShieldCheck, Copy, Check, Table, TrendingUp, Zap } from 'lucide-svelte';
 
 	let mode = $state<'signin' | 'signup' | 'forgot'>('signin');
 	let email = $state('');
@@ -99,12 +99,78 @@
 	}
 </script>
 
-<div class="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-8">
-	<div class="w-full max-w-md bg-white border border-slate-200 rounded-lg shadow-xs p-6">
-		<div class="flex items-center gap-2 mb-6">
-			<div class="w-8 h-8 rounded bg-slate-900 text-white flex items-center justify-center">
-				<Lock class="w-4 h-4" />
+<div class="min-h-screen grid grid-cols-1 lg:grid-cols-2">
+	<!-- Left Half: Dark About Section -->
+	<div class="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center px-6 py-10 lg:px-14">
+		<div class="w-full max-w-lg space-y-6">
+			<div class="space-y-3">
+				<div class="flex items-center gap-3">
+					<img src="/logo.jpg" alt="LogMyChange" class="w-10 h-10 rounded-lg object-cover border border-slate-700" />
+					<span class="text-xl font-bold tracking-tight text-white">LogMyChange</span>
+				</div>
+				<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300">
+					<Lock class="w-3 h-3" /> Client-Side AES-256-GCM
+				</div>
+				<h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+					Spreadsheet-speed personal finance.<br />Zero-knowledge by design.
+				</h1>
+				<p class="text-sm text-slate-400 leading-relaxed">
+					LogMyChange combines the speed of an Excel ledger with end-to-end encryption—so you own your numbers, splits, and investments completely.
+				</p>
 			</div>
+
+			<div class="grid sm:grid-cols-2 gap-3.5">
+				<div class="p-3.5 rounded-lg bg-slate-800/70 border border-slate-700/80 space-y-1">
+					<div class="flex items-center gap-2 text-xs font-semibold text-white">
+						<ShieldCheck class="w-4 h-4 text-emerald-400" /> Zero-Knowledge Vault
+					</div>
+					<p class="text-xs text-slate-400 leading-relaxed">
+						Amounts, notes, and investments are encrypted in your browser before hitting the database.
+					</p>
+				</div>
+				<div class="p-3.5 rounded-lg bg-slate-800/70 border border-slate-700/80 space-y-1">
+					<div class="flex items-center gap-2 text-xs font-semibold text-white">
+						<Table class="w-4 h-4 text-slate-300" /> Excel-Style Grid
+					</div>
+					<p class="text-xs text-slate-400 leading-relaxed">
+						Inline cell editing, multi-column filters, and built-in split tracking (PENDING / TRUE / SKIP).
+					</p>
+				</div>
+				<div class="p-3.5 rounded-lg bg-slate-800/70 border border-slate-700/80 space-y-1">
+					<div class="flex items-center gap-2 text-xs font-semibold text-white">
+						<TrendingUp class="w-4 h-4 text-slate-300" /> Separate Investments
+					</div>
+					<p class="text-xs text-slate-400 leading-relaxed">
+						Log SIPs, Mutual Funds, and Stocks in their own ledger without polluting expense reports.
+					</p>
+				</div>
+				<div class="p-3.5 rounded-lg bg-slate-800/70 border border-slate-700/80 space-y-1">
+					<div class="flex items-center gap-2 text-xs font-semibold text-white">
+						<Zap class="w-4 h-4 text-amber-400" /> 0ms Local Speed
+					</div>
+					<p class="text-xs text-slate-400 leading-relaxed">
+						Decrypts once in-memory for instant filtering, sorting, and monthly/yearly matrices.
+					</p>
+				</div>
+			</div>
+
+			<div class="lg:hidden pt-2">
+				<button
+					type="button"
+					onclick={() => document.getElementById('auth-section')?.scrollIntoView({ behavior: 'smooth' })}
+					class="w-full py-2.5 bg-white text-slate-900 rounded-lg text-sm font-semibold hover:bg-slate-100"
+				>
+					Sign In ↓
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Right Half: Light Auth Section -->
+	<div id="auth-section" class="min-h-screen lg:min-h-0 bg-slate-50 dark:bg-slate-950 flex items-center justify-center px-4 py-12">
+		<div class="w-full max-w-md bg-white border border-slate-200 rounded-lg shadow-xs p-6">
+		<div class="flex items-center gap-2.5 mb-6">
+			<img src="/logo.jpg" alt="LogMyChange" class="w-8 h-8 rounded object-cover" />
 			<div>
 				<h1 class="text-lg font-semibold text-slate-900 leading-tight">LogMyChange</h1>
 				<p class="text-xs text-slate-500">Zero-knowledge personal finance</p>
@@ -367,5 +433,6 @@
 				</form>
 			{/if}
 		{/if}
+		</div>
 	</div>
 </div>

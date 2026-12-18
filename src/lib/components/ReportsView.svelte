@@ -7,7 +7,10 @@
 	const currentYear = new Date().getFullYear();
 
 	let viewMode = $state<'monthly' | 'yearly'>('monthly');
+	let categoryChartMode = $state<'bars' | 'pie'>('bars');
 	let selectedYear = $state(currentYear);
+
+	const PIE_COLORS = ['#0f172a', '#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#64748b'];
 	let selectedMonth = $state(new Date().getMonth()); // 0-11
 
 	// Income quick-add
@@ -185,10 +188,28 @@
 		<div class="grid md:grid-cols-3 gap-4">
 			<!-- Category Breakdown -->
 			<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
-				<h3 class="text-xs font-semibold uppercase text-slate-500">By Category</h3>
+				<div class="flex items-center justify-between">
+					<h3 class="text-xs font-semibold uppercase text-slate-500">By Category</h3>
+					<div class="inline-flex rounded border border-slate-200 overflow-hidden text-[11px] font-medium">
+						<button
+							type="button"
+							onclick={() => (categoryChartMode = 'bars')}
+							class="px-2 py-0.5 {categoryChartMode === 'bars' ? 'bg-slate-900 text-white' : 'text-slate-600'}"
+						>
+							Bars
+						</button>
+						<button
+							type="button"
+							onclick={() => (categoryChartMode = 'pie')}
+							class="px-2 py-0.5 {categoryChartMode === 'pie' ? 'bg-slate-900 text-white' : 'text-slate-600'}"
+						>
+							Pie
+						</button>
+					</div>
+				</div>
 				{#if monthByCategory.length === 0}
 					<p class="text-xs text-slate-400">No expenses this month.</p>
-				{:else}
+				{:else if categoryChartMode === 'bars'}
 					<div class="space-y-2.5">
 						{#each monthByCategory as row}
 							{@const pct = mExpense > 0 ? (row.total / mExpense) * 100 : 0}
@@ -204,6 +225,51 @@
 								</div>
 							</div>
 						{/each}
+					</div>
+				{:else}
+					{@const slices = monthByCategory.reduce(
+						(acc, row, idx) => {
+							const pct = mExpense > 0 ? (row.total / mExpense) * 100 : 0;
+							const start = acc.offset;
+							acc.items.push({
+								...row,
+								pct,
+								color: PIE_COLORS[idx % PIE_COLORS.length],
+								offset: start
+							});
+							acc.offset += pct;
+							return acc;
+						},
+						{ offset: 0, items: [] as Array<{ id: string; name: string; total: number; pct: number; color: string; offset: number }> }
+					).items}
+					<div class="flex flex-col items-center gap-3">
+						<svg viewBox="0 0 42 42" class="w-40 h-40 -rotate-90">
+							{#each slices as s}
+								<circle
+									cx="21"
+									cy="21"
+									r="15.915"
+									fill="transparent"
+									stroke={s.color}
+									stroke-width="6"
+									stroke-dasharray="{s.pct} {100 - s.pct}"
+									stroke-dashoffset={-s.offset}
+								/>
+							{/each}
+						</svg>
+						<div class="w-full space-y-1.5 text-xs">
+							{#each slices as s}
+								<div class="flex items-center justify-between">
+									<span class="flex items-center gap-1.5 font-medium text-slate-800">
+										<span class="w-2.5 h-2.5 rounded-xs shrink-0" style="background-color: {s.color}"></span>
+										{s.name}
+									</span>
+									<span class="tabular-nums text-slate-600">
+										{formatMoney(s.total, appStore.currency)} ({s.pct.toFixed(1)}%)
+									</span>
+								</div>
+							{/each}
+						</div>
 					</div>
 				{/if}
 			</div>
