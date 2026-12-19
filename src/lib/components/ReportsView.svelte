@@ -220,15 +220,29 @@
 					<div class="space-y-2.5">
 						{#each monthByCategory as row}
 							{@const pct = mExpense > 0 ? (row.total / mExpense) * 100 : 0}
+							{@const budget = appStore.categories.find((c) => c.id === row.id)?.monthly_budget ?? null}
+							{@const budgetPct = budget && budget > 0 ? (row.total / budget) * 100 : null}
+							{@const barColor =
+								budgetPct === null
+									? 'bg-sky-500'
+									: budgetPct > 100
+										? 'bg-red-500'
+										: budgetPct >= 80
+											? 'bg-amber-500'
+											: 'bg-emerald-500'}
 							<div class="space-y-1 text-xs">
 								<div class="flex justify-between">
 									<span class="font-medium text-slate-800">{row.name}</span>
 									<span class="tabular-nums text-slate-700">
-										{formatMoney(row.total, appStore.currency)} ({pct.toFixed(1)}%)
+										{#if budgetPct !== null && budget !== null}
+											{formatMoney(row.total, appStore.currency)} / {formatMoney(budget, appStore.currency)} ({budgetPct.toFixed(0)}%)
+										{:else}
+											{formatMoney(row.total, appStore.currency)} ({pct.toFixed(1)}%)
+										{/if}
 									</span>
 								</div>
 								<div class="w-full h-1.5 bg-slate-100 rounded overflow-hidden">
-									<div class="h-full bg-sky-500" style="width: {pct}%"></div>
+									<div class="h-full {barColor}" style="width: {Math.min(100, budgetPct ?? pct)}%"></div>
 								</div>
 							</div>
 						{/each}

@@ -219,6 +219,21 @@
 					</div>
 					{#if isOpen}
 					<div class="mt-1.5 pl-3 space-y-1">
+						<div class="flex items-center justify-between gap-2 pb-1.5 mb-1 border-b border-slate-100">
+							<span class="text-[11px] text-slate-500">Monthly Budget</span>
+							<input
+								type="number"
+								step="1"
+								min="0"
+								value={p.monthly_budget ?? ''}
+								placeholder="No limit"
+								onchange={(e) => {
+									const v = parseFloat(e.currentTarget.value);
+									appStore.updateCategoryBudget(p.id, isNaN(v) || v <= 0 ? null : v);
+								}}
+								class="w-24 px-1.5 py-0.5 text-right tabular-nums border border-slate-200 rounded text-[11px]"
+							/>
+						</div>
 						{#each subs as sub (sub.id)}
 							{#if editingSubId === sub.id}
 								<div class="flex flex-col gap-1.5 py-1 bg-slate-50 dark:bg-slate-800/50 p-1.5 rounded">

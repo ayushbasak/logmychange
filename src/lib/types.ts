@@ -9,6 +9,7 @@ export interface Category {
 	parent_id: string | null;
 	color: string;
 	description?: string;
+	monthly_budget?: number | null;
 }
 
 export interface Tag {
@@ -25,6 +26,17 @@ export interface ExpensePayload {
 	split_people: string[];
 	notes: string;
 	location: string;
+}
+
+export interface InvestmentTemplate {
+	id: string;
+	name: string;
+	asset_type: AssetType;
+	action: InvestmentAction;
+	symbol: string;
+	total_amount: number;
+	units: number | null;
+	notes: string;
 }
 
 export interface Expense extends ExpensePayload {
@@ -75,4 +87,29 @@ export interface UserVault {
 	wrapped_master_key_recovery: string;
 	currency: string;
 	split_people?: string[];
+}
+
+export interface ExpenseTemplate {
+	id: string;
+	name: string;
+	payment: number;
+	my_exp: number;
+	split_people: string[];
+	split_done: SplitDoneStatus;
+	category_id: string | null;
+	subcategory_id: string | null;
+	tag_ids: string[];
+	notes: string;
+	location: string;
+}
+
+export interface InvestmentTemplate {
+	id: string;
+	name: string;
+	asset_type: AssetType;
+	action: InvestmentAction;
+	symbol: string;
+	total_amount: number;
+	units: number | null;
+	notes: string;
 }

@@ -27,9 +27,6 @@ importers:
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))
-      '@vite-pwa/sveltekit':
-        specifier: ^2.0.6
-        version: 2.0.6(@sveltejs/kit@3.5.3(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.61.1)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.61.1)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1)))(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))
       commit-and-tag-version:
         specifier: ^13.6.0
         version: 13.6.0(conventional-commits-filter@6.0.1)(conventional-commits-parser@7.1.5)
@@ -382,89 +379,6 @@ packages:
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
-  '@types/trusted-types@2.0.7':
-    resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
-
-  '@unplugin-pwa/core@0.0.10':
-    resolution: {integrity: sha512-+bqxosog5ipFHoOV6MDlFxRaBEGruOHsNWkd5d+q9GK136drkftn/N5/Xey1SVey+YfLn/EU3ejjBf30nb0yjA==}
-    engines: {node: '>=22.14.0'}
-    peerDependencies:
-      '@vite-pwa/assets-generator': ^1.0.0 || ^2.0.0
-      rolldown: ^1.0.0-0
-      vite: ^3.1.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
-    peerDependenciesMeta:
-      '@vite-pwa/assets-generator':
-        optional: true
-      rolldown:
-        optional: true
-      vite:
-        optional: true
-
-  '@unplugin-pwa/inspector@0.0.10':
-    resolution: {integrity: sha512-XV+QfjBc2U5AnVZPIS+X8ZpvAS3OgMhtWnmGYix+7wv+uwme0ERAefK8HQy+4vNZzgd5Zz4f0C3uKpW0Pyi2hA==}
-    engines: {node: '>=22.14.0'}
-
-  '@unplugin-pwa/vite@0.0.10':
-    resolution: {integrity: sha512-PNWJp7q82z55hOsmCatLXzHZmewwm+qJgDVgRe2nRwvwUukGLSjwYROhL8ZyBj8CeOcQDZoQDw9aZjdoHu12ZA==}
-    engines: {node: '>=22.14.0'}
-    peerDependencies:
-      '@vite-pwa/assets-generator': ^1.0.0 || ^2.0.0
-      magicast: ^0.5.0
-      rolldown: ^1.0.0-0
-      vite: ^3.1.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
-    peerDependenciesMeta:
-      '@vite-pwa/assets-generator':
-        optional: true
-      magicast:
-        optional: true
-      rolldown:
-        optional: true
-      vite:
-        optional: true
-
-  '@vite-pwa/sveltekit@2.0.6':
-    resolution: {integrity: sha512-iU8qnH0LiuIfvH0ybwp8MD3nINkFdpCB70s+C8E+8EP72kQXmId1eX2w2lkMnlLAhN8JiRcas9fq92SksQnt8A==}
-    engines: {node: '>=22.14.0'}
-    peerDependencies:
-      '@sveltejs/kit': ^1.3.1 || ^2.0.1 || ^3.0.0
-      '@vite-pwa/assets-generator': ^1.0.0 || ^2.0.0
-      magicast: ^0.5.0
-      rolldown: ^1.0.0-0
-    peerDependenciesMeta:
-      '@vite-pwa/assets-generator':
-        optional: true
-      magicast:
-        optional: true
-      rolldown:
-        optional: true
-
-  '@vite-pwa/workbox-build@8.0.15':
-    resolution: {integrity: sha512-4CjOeJ8RjHokAAss20ilrjDXlA3mFgKEXY1YEp2jCWJ81ebakZx8fpwY0TUHwe4GCHTHdeobyB8ACseLL6RtDA==}
-    engines: {node: '>=22.14.0'}
-    peerDependencies:
-      '@rspack/core': ^1.0.0 || ^2.0.0
-      magicast: ^0.5.0
-      rolldown: ^1.0.0-0
-      vite: ^3.1.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
-      webpack: ^5.91.0
-    peerDependenciesMeta:
-      '@rspack/core':
-        optional: true
-      magicast:
-        optional: true
-      rolldown:
-        optional: true
-      vite:
-        optional: true
-      webpack:
-        optional: true
-
-  '@vite-pwa/workbox-swkit@8.0.15':
-    resolution: {integrity: sha512-AunMF5+ye+tMiqTqektZcSHPcV0MXw7VeY/xXOiQ54fNxSWg17USW4BY8aj16Xxlz24QBIHl759xxLhkY1K/aA==}
-
-  '@vite-pwa/workbox-window@8.0.15':
-    resolution: {integrity: sha512-iA3z/yl3Jp1EXKmeLEg/KjyTdm6ZQZEM7YTI72lQv4ImuDlz7cGUu06Kafm7Un3/Pggci+RMrVwGZxoq9jkm4g==}
-
   acorn@8.19.2:
     resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
     engines: {node: '>=0.4.0'}
@@ -651,15 +565,9 @@ packages:
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
-  hookable@6.1.2:
-    resolution: {integrity: sha512-+abwxtiEA52GCVIsQqut3S/uKTbUwYIp4Pe/vv+6py5XiXBCqMZHg6pA6Y5qhgLSEys0/cYuPbO0z1QFj5ZCmg==}
-
   iceberg-js@0.8.1:
     resolution: {integrity: sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA==}
     engines: {node: '>=20.0.0'}
-
-  idb@8.0.4:
-    resolution: {integrity: sha512-jd0ITCrN+Zah4J7R/Z2jnR3W7A4BXDAjmo62MwWuSjxCiueUAf7X5rbodEdidWzeknwXHmLpdZkoiiCppNi30Q==}
 
   is-reference@3.0.3:
     resolution: {integrity: sha512-ixkJoqQvAP88E6wLydLGGqCJsrFUnqoH6HnaczB8XmDH1oaWU+xxdptvikTgaEhtZ53Ky6YXiBuUI2WXLMCwjw==}
@@ -833,10 +741,6 @@ packages:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
 
-  proper-tags@2.0.2:
-    resolution: {integrity: sha512-rpgQb3JC9uWAogm9J3G6heeg7n/Gq82GZKaFt080JPVbydKvGW6ECj9Ui1a6taTFv9Oa+dq9GMhHeOJyxxaURA==}
-    engines: {node: '>=12.0.0'}
-
   readdirp@4.1.2:
     resolution: {integrity: sha512-GDhwkLfywWL2s6vEjyhri+eXmfH6j1L7JE27WhqLeYzoh/A3DBaYGEj2H/HFZCn/kMfim73FXxEJTw06WtxQwg==}
     engines: {node: '>= 14.18.0'}
@@ -854,10 +758,6 @@ packages:
     resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
-
-  serialize-javascript@7.1.5:
-    resolution: {integrity: sha512-8YxzXvpSvNitephSjF3hUd6xaNJJx8IPXFldxorGn38OqGkRzzSjtzoa2R5BD54jZrZ7kIb3df+oeOzWXEQ+bw==}
-    engines: {node: '>=20.0.0'}
 
   sirv@3.0.2:
     resolution: {integrity: sha512-2wcC/oGxHis/BoHkkPwldgiPSYcpZK3JU28WoMVv55yHJgcZ8rlXvuG9iZggz+sU1d4bRgIGASwyWqjxu3FM0g==}
@@ -920,14 +820,6 @@ packages:
   unicorn-magic@0.3.0:
     resolution: {integrity: sha512-+QBBXBCvifc56fsbuxZQ6Sic3wqqc3WWaqxs58gvJrcOuN83HGTCwz3oS5phzU9LthRNE9VrJCFCLUgHeeFnfA==}
     engines: {node: '>=18'}
-
-  valibot@1.6.0:
-    resolution: {integrity: sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==}
-    peerDependencies:
-      typescript: '>=5'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
 
   verkit@0.5.0:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
@@ -1270,83 +1162,6 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
-  '@types/trusted-types@2.0.7': {}
-
-  '@unplugin-pwa/core@0.0.10(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))':
-    dependencies:
-      '@vite-pwa/workbox-build': 8.0.15(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))
-      '@vite-pwa/workbox-window': 8.0.15
-      hookable: 6.1.2
-    optionalDependencies:
-      rolldown: 1.5.0
-      vite: 8.4.4(jiti@2.7.0)(yaml@2.9.1)
-    transitivePeerDependencies:
-      - '@rspack/core'
-      - magicast
-      - typescript
-      - webpack
-
-  '@unplugin-pwa/inspector@0.0.10': {}
-
-  '@unplugin-pwa/vite@0.0.10(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))':
-    dependencies:
-      '@rolldown/pluginutils': 1.1.2
-      '@unplugin-pwa/core': 0.0.10(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))
-      '@unplugin-pwa/inspector': 0.0.10
-      '@vite-pwa/workbox-build': 8.0.15(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))
-      '@vite-pwa/workbox-swkit': 8.0.15
-      '@vite-pwa/workbox-window': 8.0.15
-    optionalDependencies:
-      rolldown: 1.5.0
-      vite: 8.4.4(jiti@2.7.0)(yaml@2.9.1)
-    transitivePeerDependencies:
-      - '@rspack/core'
-      - typescript
-      - webpack
-
-  '@vite-pwa/sveltekit@2.0.6(@sveltejs/kit@3.5.3(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.61.1)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.61.1)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1)))(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))':
-    dependencies:
-      '@sveltejs/kit': 3.5.3(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.61.1)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.61.1)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))
-      '@unplugin-pwa/core': 0.0.10(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))
-      '@unplugin-pwa/inspector': 0.0.10
-      '@unplugin-pwa/vite': 0.0.10(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))
-      '@vite-pwa/workbox-build': 8.0.15(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))
-      '@vite-pwa/workbox-swkit': 8.0.15
-      '@vite-pwa/workbox-window': 8.0.15
-      verkit: 0.5.0
-    optionalDependencies:
-      rolldown: 1.5.0
-    transitivePeerDependencies:
-      - '@rspack/core'
-      - typescript
-      - vite
-      - webpack
-
-  '@vite-pwa/workbox-build@8.0.15(rolldown@1.5.0)(typescript@6.0.3)(vite@8.4.4(jiti@2.7.0)(yaml@2.9.1))':
-    dependencies:
-      '@jridgewell/remapping': 2.3.5
-      '@vite-pwa/workbox-swkit': 8.0.15
-      '@vite-pwa/workbox-window': 8.0.15
-      magic-string: 1.5.0
-      proper-tags: 2.0.2
-      serialize-javascript: 7.1.5
-      tinyglobby: 0.2.17
-      valibot: 1.6.0(typescript@6.0.3)
-      verkit: 0.5.0
-    optionalDependencies:
-      rolldown: 1.5.0
-      vite: 8.4.4(jiti@2.7.0)(yaml@2.9.1)
-    transitivePeerDependencies:
-      - typescript
-
-  '@vite-pwa/workbox-swkit@8.0.15':
-    dependencies:
-      idb: 8.0.4
-
-  '@vite-pwa/workbox-window@8.0.15':
-    dependencies:
-      '@types/trusted-types': 2.0.7
-
   acorn@8.19.2: {}
 
   ansi-regex@6.6.0: {}
@@ -1523,11 +1338,7 @@ snapshots:
 
   graceful-fs@4.2.12: {}
 
-  hookable@6.1.2: {}
-
   iceberg-js@0.8.1: {}
-
-  idb@8.0.4: {}
 
   is-reference@3.0.3:
     dependencies:
@@ -1658,8 +1469,6 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.3.0
 
-  proper-tags@2.0.2: {}
-
   readdirp@4.1.2: {}
 
   rolldown@1.5.0:
@@ -1689,8 +1498,6 @@ snapshots:
       mri: 1.2.0
 
   semver@7.8.6: {}
-
-  serialize-javascript@7.1.5: {}
 
   sirv@3.0.2:
     dependencies:
@@ -1768,10 +1575,6 @@ snapshots:
   typescript@6.0.3: {}
 
   unicorn-magic@0.3.0: {}
-
-  valibot@1.6.0(typescript@6.0.3):
-    optionalDependencies:
-      typescript: 6.0.3
 
   verkit@0.5.0: {}
 

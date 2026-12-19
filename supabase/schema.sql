@@ -29,6 +29,7 @@ create table if not exists public.categories (
   parent_id uuid references public.categories(id) on delete cascade,
   color text not null default '#334155',
   description text not null default '',
+  monthly_budget numeric,
   created_at timestamptz not null default now()
 );
 

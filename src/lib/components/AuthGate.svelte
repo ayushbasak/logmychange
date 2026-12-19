@@ -11,6 +11,7 @@
 	let recoveryKeyInput = $state('');
 	let newPassword = $state('');
 	let confirmNewPassword = $state('');
+	const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';
 	let otpSent = $state(false);
 
 	let generatedRecoveryKey = $state<string | null>(null);
@@ -173,6 +174,11 @@
 				>
 					Sign In ↓
 				</button>
+			</div>
+
+			<div class="pt-4 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+				<span>LogMyChange · Zero-Knowledge Personal Finance</span>
+				<span class="tabular-nums font-mono">v{appVersion}</span>
 			</div>
 		</div>
 	</div>

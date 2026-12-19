@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { appStore } from '$lib/store.svelte';
-	import { formatMoney, todayISO } from '$lib/format';
-	import type { Expense, SplitDoneStatus } from '$lib/types';
+	import { formatMoney, todayISO, nextDateFormat, formatDateCell, startColumnResize, type DateFormatMode } from '$lib/format';
+	import type { Expense, ExpenseTemplate, SplitDoneStatus } from '$lib/types';
 	import PeopleSelect from './PeopleSelect.svelte';
-	import { ArrowUpDown, Plus, Trash2, Filter, X } from 'lucide-svelte';
+	import { ArrowUpDown, Plus, Trash2, Filter, X, BookmarkPlus, Zap } from 'lucide-svelte';
 
 	// Filters
 	let searchQuery = $state('');
@@ -14,51 +14,15 @@
 	let filterDateTo = $state('');
 	let sortAsc = $state(false);
 	let showMobileAdd = $state(false);
-	let dateFormat = $state<'DD MMM' | 'DD/MM/YY' | 'YYYY-MM-DD'>('DD MMM');
-
-	function cycleDateFormat() {
-		const order: Array<'DD MMM' | 'DD/MM/YY' | 'YYYY-MM-DD'> = ['DD MMM', 'DD/MM/YY', 'YYYY-MM-DD'];
-		dateFormat = order[(order.indexOf(dateFormat) + 1) % order.length];
-	}
-
-	const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-	function formatDateCell(iso: string): string {
-		if (!iso) return '';
-		if (dateFormat === 'YYYY-MM-DD') return iso;
-		const [y, m, d] = iso.split('-');
-		if (!y || !m || !d) return iso;
-		if (dateFormat === 'DD/MM/YY') return `${d}/${m}/${y.slice(2)}`;
-		return `${d} ${MONTHS_SHORT[parseInt(m, 10) - 1] ?? m}`;
-	}
-
-	// Column widths in % (sums to 100%, keeping total table width fixed)
+	let savingTemplate = $state(false);
+	let newTemplateName = $state('');
+	let dateFormat = $state<DateFormatMode>('DD MMM');
 	let colWidths = $state<number[]>([9, 7, 7, 13, 8, 4, 11, 12, 8, 12, 6, 3]);
-	function startResize(idx: number, e: MouseEvent) {
-		e.preventDefault();
-		const startX = e.clientX;
-		const table = (e.currentTarget as HTMLElement).closest('table');
-		const totalPx = table?.getBoundingClientRect().width || 1200;
-		const startW = colWidths[idx];
-		const nextW = colWidths[idx + 1];
-		if (nextW === undefined) return;
-
-		function onMove(ev: MouseEvent) {
-			const deltaPct = ((ev.clientX - startX) / totalPx) * 100;
-			const clamped = Math.max(3 - startW, Math.min(nextW - 3, deltaPct));
-			colWidths[idx] = Number((startW + clamped).toFixed(2));
-			colWidths[idx + 1] = Number((nextW - clamped).toFixed(2));
-		}
-		function onUp() {
-			window.removeEventListener('mousemove', onMove);
-			window.removeEventListener('mouseup', onUp);
-		}
-		window.addEventListener('mousemove', onMove);
-		window.addEventListener('mouseup', onUp);
-	}
 
 	// Quick-add state
 	let newDate = $state(todayISO());
 	let newPayment = $state<string>('');
+	let paymentInput: HTMLInputElement | undefined = $state();
 	let newMyExp = $state<string>('');
 	let newSplitPeople = $state<string[]>(['Me']);
 	let newSplitDone = $state<SplitDoneStatus>('NONE');
@@ -142,6 +106,42 @@
 		newNotes = '';
 		newLocation = '';
 		showMobileAdd = false;
+		paymentInput?.focus();
+	}
+
+	function saveCurrentAsTemplate(e?: Event) {
+		e?.preventDefault();
+		if (!newTemplateName.trim()) return;
+		const pay = parseFloat(newPayment) || 0;
+		const count = Math.max(1, newSplitPeople.length);
+		const myExp = newMyExp !== '' ? parseFloat(newMyExp) || 0 : pay / count;
+		appStore.addTemplate({
+			name: newTemplateName.trim(),
+			payment: pay,
+			my_exp: myExp,
+			split_people: [...newSplitPeople],
+			split_done: newSplitDone,
+			category_id: newCategoryId || null,
+			subcategory_id: newSubcategoryId || null,
+			tag_ids: newTagId ? [newTagId] : [],
+			notes: newNotes.trim(),
+			location: newLocation.trim()
+		});
+		newTemplateName = '';
+		savingTemplate = false;
+	}
+
+	function applyTemplate(tpl: ExpenseTemplate) {
+		newPayment = tpl.payment ? tpl.payment.toFixed(2) : '';
+		newMyExp = tpl.my_exp ? tpl.my_exp.toFixed(2) : '';
+		newSplitPeople = tpl.split_people.length > 0 ? [...tpl.split_people] : ['Me'];
+		newSplitDone = tpl.split_done;
+		newCategoryId = tpl.category_id ?? '';
+		newSubcategoryId = tpl.subcategory_id ?? '';
+		newTagId = tpl.tag_ids[0] ?? '';
+		newNotes = tpl.notes;
+		newLocation = tpl.location;
+		paymentInput?.focus();
 	}
 
 	async function toggleRowPerson(exp: Expense, person: string) {
@@ -259,6 +259,54 @@
 		</div>
 	</div>
 
+	<!-- Templates Bar -->
+	<div class="flex flex-wrap items-center gap-1.5 text-xs">
+		<span class="text-[11px] font-medium text-slate-400 mr-1 flex items-center gap-1">
+			<Zap class="w-3 h-3" /> Templates:
+		</span>
+		{#each appStore.templates as tpl (tpl.id)}
+			<span class="inline-flex items-center rounded border border-slate-200 bg-white overflow-hidden">
+				<button
+					type="button"
+					onclick={() => applyTemplate(tpl)}
+					class="px-2 py-1 font-medium text-slate-700 hover:bg-slate-50"
+				>
+					{tpl.name}
+				</button>
+				<button
+					type="button"
+					onclick={() => appStore.removeTemplate(tpl.id)}
+					title="Remove template"
+					class="px-1.5 py-1 text-slate-400 hover:text-red-600 border-l border-slate-200"
+				>
+					<X class="w-3 h-3" />
+				</button>
+			</span>
+		{/each}
+		{#if savingTemplate}
+			<form onsubmit={saveCurrentAsTemplate} class="inline-flex items-center gap-1">
+				<input
+					type="text"
+					bind:value={newTemplateName}
+					placeholder="Template name..."
+					class="px-2 py-1 border border-slate-300 rounded text-xs w-36 focus:outline-none focus:border-slate-900"
+				/>
+				<button type="submit" class="px-2 py-1 bg-slate-900 text-white rounded text-xs font-medium">Save</button>
+				<button type="button" onclick={() => { savingTemplate = false; newTemplateName = ''; }} class="px-1.5 py-1 text-slate-400 hover:text-slate-700">
+					<X class="w-3.5 h-3.5" />
+				</button>
+			</form>
+		{:else}
+			<button
+				type="button"
+				onclick={() => (savingTemplate = true)}
+				class="px-2 py-1 rounded border border-dashed border-slate-300 text-slate-500 hover:text-slate-800 hover:border-slate-400 flex items-center gap-1 text-[11px]"
+			>
+				<BookmarkPlus class="w-3 h-3" /> Save current row
+			</button>
+		{/if}
+	</div>
+
 	<!-- Mobile Quick Add Button -->
 	<div class="md:hidden">
 		<button
@@ -342,22 +390,22 @@
 							<button type="button" onclick={() => (sortAsc = !sortAsc)} class="flex items-center gap-1 hover:text-slate-200">
 								Date <ArrowUpDown class="w-3 h-3" />
 							</button>
-							<button type="button" onclick={cycleDateFormat} title="Cycle date format" class="text-[10px] px-1 rounded bg-slate-800 text-slate-300 hover:text-white">
+							<button type="button" onclick={() => (dateFormat = nextDateFormat(dateFormat))} title="Cycle date format" class="text-[10px] px-1 rounded bg-slate-800 text-slate-300 hover:text-white">
 								{dateFormat}
 							</button>
 						</div>
-						<div onmousedown={(e) => startResize(0, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div>
+						<div onmousedown={(e) => startColumnResize(colWidths, 0, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div>
 					</th>
-					<th class="relative px-2 py-2 border-r border-slate-700">Payment<div onmousedown={(e) => startResize(1, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
-					<th class="relative px-2 py-2 border-r border-slate-700">My Exp<div onmousedown={(e) => startResize(2, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
-					<th class="relative px-2 py-2 border-r border-slate-700">Split People<div onmousedown={(e) => startResize(3, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
-					<th class="relative px-2 py-2 border-r border-slate-700">Split Done<div onmousedown={(e) => startResize(4, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
-					<th class="relative px-2 py-2 border-r border-slate-700 text-center">Cnt<div onmousedown={(e) => startResize(5, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
-					<th class="relative px-2 py-2 border-r border-slate-700">Category<div onmousedown={(e) => startResize(6, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
-					<th class="relative px-2 py-2 border-r border-slate-700">Subcategory<div onmousedown={(e) => startResize(7, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
-					<th class="relative px-2 py-2 border-r border-slate-700">Tag<div onmousedown={(e) => startResize(8, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
-					<th class="relative px-2 py-2 border-r border-slate-700">Notes<div onmousedown={(e) => startResize(9, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
-					<th class="relative px-2 py-2 border-r border-slate-700">Location<div onmousedown={(e) => startResize(10, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Payment<div onmousedown={(e) => startColumnResize(colWidths, 1, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">My Exp<div onmousedown={(e) => startColumnResize(colWidths, 2, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Split People<div onmousedown={(e) => startColumnResize(colWidths, 3, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Split Done<div onmousedown={(e) => startColumnResize(colWidths, 4, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700 text-center">Cnt<div onmousedown={(e) => startColumnResize(colWidths, 5, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Category<div onmousedown={(e) => startColumnResize(colWidths, 6, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Subcategory<div onmousedown={(e) => startColumnResize(colWidths, 7, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Tag<div onmousedown={(e) => startColumnResize(colWidths, 8, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Notes<div onmousedown={(e) => startColumnResize(colWidths, 9, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
+					<th class="relative px-2 py-2 border-r border-slate-700">Location<div onmousedown={(e) => startColumnResize(colWidths, 10, e)} class="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-slate-500"></div></th>
 					<th class="px-2 py-2"></th>
 				</tr>
 			</thead>
@@ -369,6 +417,7 @@
 					</td>
 					<td class="p-1 border-r border-slate-200">
 						<input
+							bind:this={paymentInput}
 							type="number"
 							step="0.01"
 							bind:value={newPayment}
@@ -467,7 +516,7 @@
 				{#each filteredExpenses as exp (exp.id)}
 					<tr class="hover:bg-slate-50/80">
 						<td class="p-0.5 border-r border-slate-200 relative">
-							<span class="block px-1.5 py-1 tabular-nums text-slate-700 pointer-events-none">{formatDateCell(exp.date)}</span>
+							<span class="block px-1.5 py-1 tabular-nums text-slate-700 pointer-events-none">{formatDateCell(exp.date, dateFormat)}</span>
 							<input
 								type="date"
 								value={exp.date}

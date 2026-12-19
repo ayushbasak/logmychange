@@ -13,10 +13,12 @@ import type {
 	Category,
 	Expense,
 	ExpensePayload,
+	ExpenseTemplate,
 	Income,
 	IncomePayload,
 	Investment,
 	InvestmentPayload,
+	InvestmentTemplate,
 	Tag,
 	UserVault
 } from './types';
@@ -36,6 +38,8 @@ class AppStore {
 	tags = $state<Tag[]>([]);
 	people = $state<string[]>(['Me']);
 	symbols = $state<string[]>([]);
+	templates = $state<ExpenseTemplate[]>([]);
+	investmentTemplates = $state<InvestmentTemplate[]>([]);
 	expenses = $state<Expense[]>([]);
 	incomes = $state<Income[]>([]);
 	investments = $state<Investment[]>([]);
@@ -217,6 +221,24 @@ class AppStore {
 				if (Array.isArray(parsed)) this.symbols = parsed;
 			} catch {
 				this.symbols = [];
+			}
+		}
+		const savedTemplates = localStorage.getItem(`lmc_templates_${this.userId}`);
+		if (savedTemplates) {
+			try {
+				const parsed = JSON.parse(savedTemplates);
+				if (Array.isArray(parsed)) this.templates = parsed;
+			} catch {
+				this.templates = [];
+			}
+		}
+		const savedInvTemplates = localStorage.getItem(`lmc_inv_templates_${this.userId}`);
+		if (savedInvTemplates) {
+			try {
+				const parsed = JSON.parse(savedInvTemplates);
+				if (Array.isArray(parsed)) this.investmentTemplates = parsed;
+			} catch {
+				this.investmentTemplates = [];
 			}
 		}
 		this.syncing = true;
@@ -455,6 +477,11 @@ class AppStore {
 		await supabase.from('categories').update({ color }).eq('id', id);
 	}
 
+	async updateCategoryBudget(id: string, monthly_budget: number | null) {
+		this.categories = this.categories.map((c) => (c.id === id ? { ...c, monthly_budget } : c));
+		await supabase.from('categories').update({ monthly_budget }).eq('id', id);
+	}
+
 	async deleteCategory(id: string) {
 		const { error } = await supabase.from('categories').delete().eq('id', id);
 		if (error) throw error;
@@ -512,6 +539,32 @@ class AppStore {
 		localStorage.setItem(`lmc_symbols_${this.userId}`, JSON.stringify(this.symbols));
 	}
 
+	addTemplate(tpl: Omit<ExpenseTemplate, 'id'>) {
+		if (!this.userId) return;
+		const next: ExpenseTemplate = { ...tpl, id: crypto.randomUUID() };
+		this.templates = [...this.templates, next];
+		localStorage.setItem(`lmc_templates_${this.userId}`, JSON.stringify(this.templates));
+	}
+
+	removeTemplate(id: string) {
+		if (!this.userId) return;
+		this.templates = this.templates.filter((t) => t.id !== id);
+		localStorage.setItem(`lmc_templates_${this.userId}`, JSON.stringify(this.templates));
+	}
+
+	addInvestmentTemplate(tpl: Omit<InvestmentTemplate, 'id'>) {
+		if (!this.userId) return;
+		const next: InvestmentTemplate = { ...tpl, id: crypto.randomUUID() };
+		this.investmentTemplates = [...this.investmentTemplates, next];
+		localStorage.setItem(`lmc_inv_templates_${this.userId}`, JSON.stringify(this.investmentTemplates));
+	}
+
+	removeInvestmentTemplate(id: string) {
+		if (!this.userId) return;
+		this.investmentTemplates = this.investmentTemplates.filter((t) => t.id !== id);
+		localStorage.setItem(`lmc_inv_templates_${this.userId}`, JSON.stringify(this.investmentTemplates));
+	}
+
 	initTheme() {
 		if (typeof window === 'undefined') return;
 		const saved = localStorage.getItem('lmc_theme') as 'system' | 'light' | 'dark' | null;
@@ -550,7 +603,9 @@ class AppStore {
 		if (!this.userId) return;
 		const { error } = await supabase.rpc('delete_my_account');
 		if (error) throw error;
-		localStorage.removeItem(`lmc_people_${this.userId}`);
+		localStorage.removeItem(`lmc_symbols_${this.userId}`);
+		localStorage.removeItem(`lmc_templates_${this.userId}`);
+		localStorage.removeItem(`lmc_inv_templates_${this.userId}`);
 		await this.signOut();
 	}
 
