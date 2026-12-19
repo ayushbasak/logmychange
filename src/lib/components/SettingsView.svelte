@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { appStore } from '$lib/store.svelte';
 	import { CURRENCIES } from '$lib/format';
-	import { Plus, Trash2, Info, Pencil, Check, X, ChevronRight, ChevronDown, Download } from 'lucide-svelte';
+	import { Plus, Trash2, Info, Pencil, Check, X, ChevronRight, ChevronDown, Download, Eye, EyeOff } from 'lucide-svelte';
 
 	let newCatName = $state('');
 	let newSubName = $state('');
@@ -18,6 +18,36 @@
 	let deleteConfirm = $state('');
 	let deleting = $state(false);
 	let deleteErr = $state<string | null>(null);
+
+	let currentPw = $state('');
+	let newPw = $state('');
+	let confirmNewPw = $state('');
+	let showPw = $state(false);
+	let changingPw = $state(false);
+	let pwErr = $state<string | null>(null);
+	let pwSuccess = $state(false);
+
+	async function handleChangePassword(e: Event) {
+		e.preventDefault();
+		pwErr = null;
+		pwSuccess = false;
+		if (newPw !== confirmNewPw) {
+			pwErr = 'New passwords do not match.';
+			return;
+		}
+		changingPw = true;
+		try {
+			await appStore.changePassword(currentPw, newPw);
+			currentPw = '';
+			newPw = '';
+			confirmNewPw = '';
+			pwSuccess = true;
+		} catch (err) {
+			pwErr = err instanceof Error ? err.message : 'Failed to change password';
+		} finally {
+			changingPw = false;
+		}
+	}
 
 	async function handleDeleteAccount() {
 		if (deleteConfirm !== 'DELETE') return;
@@ -243,8 +273,30 @@
 		</div>
 	</div>
 
-	<!-- Tags & Symbols -->
+	<!-- Split People, Tags & Symbols -->
 	<div class="space-y-4">
+		<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
+			<h3 class="text-xs font-semibold uppercase text-slate-500">Split People</h3>
+			<form onsubmit={addPerson} class="flex gap-2 text-xs">
+				<input type="text" bind:value={newPersonName} placeholder="Add person (e.g. Vasu)" class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded" />
+				<button type="submit" class="px-3 py-1.5 bg-slate-900 text-white rounded font-medium flex items-center gap-1">
+					<Plus class="w-3.5 h-3.5" /> Add
+				</button>
+			</form>
+			<div class="flex flex-wrap gap-1.5">
+				{#each appStore.people as person}
+					<span class="inline-flex items-center gap-1.5 px-2 py-1 bg-slate-100 text-slate-800 rounded text-xs">
+						{person}
+						{#if person !== 'Me'}
+							<button type="button" onclick={() => appStore.removePerson(person)} class="text-slate-400 hover:text-red-600">
+								<Trash2 class="w-3 h-3" />
+							</button>
+						{/if}
+					</span>
+				{/each}
+			</div>
+		</div>
+
 		<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
 			<h3 class="text-xs font-semibold uppercase text-slate-500">Tags</h3>
 			<form onsubmit={addTag} class="flex gap-2 text-xs">
@@ -286,30 +338,8 @@
 		</div>
 	</div>
 
-	<!-- Currency & Split People -->
+	<!-- Preferences, Export, Password & Delete -->
 	<div class="space-y-4">
-		<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
-			<h3 class="text-xs font-semibold uppercase text-slate-500">Split People</h3>
-			<form onsubmit={addPerson} class="flex gap-2 text-xs">
-				<input type="text" bind:value={newPersonName} placeholder="Add person (e.g. Vasu)" class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded" />
-				<button type="submit" class="px-3 py-1.5 bg-slate-900 text-white rounded font-medium flex items-center gap-1">
-					<Plus class="w-3.5 h-3.5" /> Add
-				</button>
-			</form>
-			<div class="flex flex-wrap gap-1.5">
-				{#each appStore.people as person}
-					<span class="inline-flex items-center gap-1.5 px-2 py-1 bg-slate-100 text-slate-800 rounded text-xs">
-						{person}
-						{#if person !== 'Me'}
-							<button type="button" onclick={() => appStore.removePerson(person)} class="text-slate-400 hover:text-red-600">
-								<Trash2 class="w-3 h-3" />
-							</button>
-						{/if}
-					</span>
-				{/each}
-			</div>
-		</div>
-
 		<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
 			<h3 class="text-xs font-semibold uppercase text-slate-500">Preferences</h3>
 		<div class="space-y-1.5 text-xs">
@@ -360,6 +390,54 @@
 					<Download class="w-3.5 h-3.5" /> Full JSON Backup
 				</button>
 			</div>
+		</div>
+
+		<!-- Change Password -->
+		<div class="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+			<h3 class="text-xs font-semibold uppercase text-slate-500">Change Password</h3>
+			{#if pwErr}
+				<div class="p-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded">{pwErr}</div>
+			{/if}
+			{#if pwSuccess}
+				<div class="p-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded">Password updated.</div>
+			{/if}
+			<form onsubmit={handleChangePassword} class="space-y-2 text-xs">
+				<div class="relative">
+					<input
+						type={showPw ? 'text' : 'password'}
+						bind:value={currentPw}
+						placeholder="Current password"
+						required
+						class="w-full px-2.5 py-1.5 pr-8 border border-slate-200 rounded"
+					/>
+					<button type="button" onclick={() => (showPw = !showPw)} class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+						{#if showPw}<EyeOff class="w-3.5 h-3.5" />{:else}<Eye class="w-3.5 h-3.5" />{/if}
+					</button>
+				</div>
+				<input
+					type={showPw ? 'text' : 'password'}
+					bind:value={newPw}
+					placeholder="New password (min 6 chars)"
+					minlength={6}
+					required
+					class="w-full px-2.5 py-1.5 border border-slate-200 rounded"
+				/>
+				<input
+					type={showPw ? 'text' : 'password'}
+					bind:value={confirmNewPw}
+					placeholder="Re-enter new password"
+					minlength={6}
+					required
+					class="w-full px-2.5 py-1.5 border border-slate-200 rounded"
+				/>
+				<button
+					type="submit"
+					disabled={changingPw}
+					class="w-full py-1.5 px-3 bg-slate-900 text-white rounded font-medium hover:bg-slate-800 disabled:opacity-50"
+				>
+					{changingPw ? 'Updating...' : 'Update Password'}
+				</button>
+			</form>
 		</div>
 
 		<!-- Danger Zone -->

@@ -553,6 +553,33 @@ class AppStore {
 		localStorage.removeItem(`lmc_people_${this.userId}`);
 		await this.signOut();
 	}
+
+	async changePassword(currentPassword: string, newPassword: string) {
+		if (!this.userId || !this.userEmail || !this.vault || !this.masterKey) {
+			throw new Error('Vault is not unlocked');
+		}
+		// 1. Verify current password & refresh session
+		const { error: authErr } = await supabase.auth.signInWithPassword({
+			email: this.userEmail,
+			password: currentPassword
+		});
+		if (authErr) throw new Error('Current password is incorrect');
+
+		// 2. Re-wrap Master Key with new password first
+		const newPwKey = await deriveWrappingKey(newPassword, this.vault.salt);
+		const newWrappedPw = await wrapMasterKey(this.masterKey, newPwKey);
+		const { error: vaultErr } = await supabase
+			.from('user_vault')
+			.update({ wrapped_master_key_pw: newWrappedPw, updated_at: new Date().toISOString() })
+			.eq('user_id', this.userId);
+		if (vaultErr) throw vaultErr;
+
+		// 3. Update Supabase Auth password
+		const { error: updateErr } = await supabase.auth.updateUser({ password: newPassword });
+		if (updateErr) throw updateErr;
+
+		await this.fetchVault();
+	}
 }
 
 export const appStore = new AppStore();

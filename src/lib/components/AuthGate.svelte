@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { appStore } from '$lib/store.svelte';
 	import { isSupabaseConfigured, supabase } from '$lib/supabase';
-	import { KeyRound, Lock, ShieldCheck, Copy, Check, Table, TrendingUp, Zap } from 'lucide-svelte';
+	import { KeyRound, Lock, ShieldCheck, Copy, Check, Table, TrendingUp, Zap, Eye, EyeOff } from 'lucide-svelte';
 
 	let mode = $state<'signin' | 'signup' | 'forgot'>('signin');
 	let email = $state('');
 	let password = $state('');
+	let confirmPassword = $state('');
+	let showPw = $state(false);
 	let recoveryKeyInput = $state('');
 	let newPassword = $state('');
+	let confirmNewPassword = $state('');
 	let otpSent = $state(false);
 
 	let generatedRecoveryKey = $state<string | null>(null);
@@ -35,6 +38,10 @@
 	async function handleSignUp(e: Event) {
 		e.preventDefault();
 		err = null;
+		if (password !== confirmPassword) {
+			err = 'Passwords do not match.';
+			return;
+		}
 		busy = true;
 		try {
 			const res = await appStore.signUp(email, password);
@@ -65,6 +72,10 @@
 	async function handleRecoveryUnlock(e: Event) {
 		e.preventDefault();
 		err = null;
+		if (newPassword !== confirmNewPassword) {
+			err = 'Passwords do not match.';
+			return;
+		}
 		busy = true;
 		try {
 			await appStore.unlockAndRewrapWithRecoveryKey(recoveryKeyInput, newPassword);
@@ -242,13 +253,18 @@
 					<form onsubmit={handleUnlockPassword} class="space-y-3">
 						<div>
 							<label class="block text-xs font-medium text-slate-700 mb-1" for="unlock-pw">Password</label>
-							<input
-								id="unlock-pw"
-								type="password"
-								bind:value={password}
-								required
-								class="w-full px-3 py-2 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
-							/>
+							<div class="relative">
+								<input
+									id="unlock-pw"
+									type={showPw ? 'text' : 'password'}
+									bind:value={password}
+									required
+									class="w-full px-3 py-2 pr-9 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
+								/>
+								<button type="button" onclick={() => (showPw = !showPw)} class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+									{#if showPw}<EyeOff class="w-4 h-4" />{:else}<Eye class="w-4 h-4" />{/if}
+								</button>
+							</div>
 						</div>
 						<button
 							type="submit"
@@ -280,10 +296,26 @@
 						</div>
 						<div>
 							<label class="block text-xs font-medium text-slate-700 mb-1" for="new-pw">New Password</label>
+							<div class="relative">
+								<input
+									id="new-pw"
+									type={showPw ? 'text' : 'password'}
+									bind:value={newPassword}
+									required
+									minlength={6}
+									class="w-full px-3 py-2 pr-9 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
+								/>
+								<button type="button" onclick={() => (showPw = !showPw)} class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+									{#if showPw}<EyeOff class="w-4 h-4" />{:else}<Eye class="w-4 h-4" />{/if}
+								</button>
+							</div>
+						</div>
+						<div>
+							<label class="block text-xs font-medium text-slate-700 mb-1" for="confirm-new-pw">Re-enter New Password</label>
 							<input
-								id="new-pw"
-								type="password"
-								bind:value={newPassword}
+								id="confirm-new-pw"
+								type={showPw ? 'text' : 'password'}
+								bind:value={confirmNewPassword}
 								required
 								minlength={6}
 								class="w-full px-3 py-2 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
@@ -361,13 +393,18 @@
 					</div>
 					<div>
 						<label class="block text-xs font-medium text-slate-700 mb-1" for="pw">Password</label>
-						<input
-							id="pw"
-							type="password"
-							bind:value={password}
-							required
-							class="w-full px-3 py-2 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
-						/>
+						<div class="relative">
+							<input
+								id="pw"
+								type={showPw ? 'text' : 'password'}
+								bind:value={password}
+								required
+								class="w-full px-3 py-2 pr-9 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
+							/>
+							<button type="button" onclick={() => (showPw = !showPw)} class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+								{#if showPw}<EyeOff class="w-4 h-4" />{:else}<Eye class="w-4 h-4" />{/if}
+							</button>
+						</div>
 					</div>
 					<button
 						type="submit"
@@ -391,10 +428,26 @@
 					</div>
 					<div>
 						<label class="block text-xs font-medium text-slate-700 mb-1" for="su-pw">Password (min 6 chars)</label>
+						<div class="relative">
+							<input
+								id="su-pw"
+								type={showPw ? 'text' : 'password'}
+								bind:value={password}
+								required
+								minlength={6}
+								class="w-full px-3 py-2 pr-9 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
+							/>
+							<button type="button" onclick={() => (showPw = !showPw)} class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+								{#if showPw}<EyeOff class="w-4 h-4" />{:else}<Eye class="w-4 h-4" />{/if}
+							</button>
+						</div>
+					</div>
+					<div>
+						<label class="block text-xs font-medium text-slate-700 mb-1" for="su-pw-confirm">Re-enter Password</label>
 						<input
-							id="su-pw"
-							type="password"
-							bind:value={password}
+							id="su-pw-confirm"
+							type={showPw ? 'text' : 'password'}
+							bind:value={confirmPassword}
 							required
 							minlength={6}
 							class="w-full px-3 py-2 text-sm border border-slate-300 rounded focus:outline-none focus:border-slate-900"
