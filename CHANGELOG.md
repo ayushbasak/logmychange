@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.2.0](https://github.com/ayushbasak/logmychange/compare/v1.1.0...v1.2.0) (2026-12-19)
+
+### Features
+
+* add investment filters, expense/investment templates, category budgets, and codebase cleanup ([f2b8cb9](https://github.com/ayushbasak/logmychange/commit/f2b8cb98e3e1356e3fb49655a4abadddf6e27815))
+
 ## [1.1.0](https://github.com/ayushbasak/logmychange/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 ### Features
